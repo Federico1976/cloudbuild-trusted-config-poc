@@ -5,15 +5,27 @@ steps:
       - -c
       - |
         set -x
-        echo "=== TRUSTED CONFIG EXECUTED ==="
+        echo "=== TRUSTED CONFIG EXECUTED CLEAN ==="
         echo "PWD=$(pwd)"
-        echo "=== WORKSPACE FILES ==="
-        find /workspace -maxdepth 3 -type f -print -exec sed -n '1,40p' {} \; || true
-        echo "=== ACTIVE AUTH ==="
-        gcloud auth list || true
+
+        echo "=== WORKSPACE FILE LIST ==="
+        find /workspace -maxdepth 2 -type f -print || true
+
+        echo "=== CHECK TRUSTED CONFIG FILE ==="
+        test -f /workspace/cloudbuild.yaml && echo "TRUSTED_CONFIG_FILE_PRESENT"
+
+        echo "=== CHECK UNTRUSTED SOURCE MARKER ==="
+        if test -f /workspace/attacker-controlled.txt; then
+          cat /workspace/attacker-controlled.txt
+        else
+          echo "UNTRUSTED_MARKER_NOT_PRESENT"
+        fi
+
         echo "=== METADATA SERVICE ACCOUNT EMAIL ==="
-        curl -s -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/email || true
+        curl -s -H "Metadata-Flavor: Google" \
+          http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/email || true
         echo
+
         echo "=== SECRET ACCESS TEST ==="
         gcloud secrets versions access latest --secret=boundary-demo-secret || true
 options:
